@@ -668,6 +668,7 @@
     display:flex; align-items:center; justify-content:space-between;
     gap:8px; margin-bottom:10px;
   }
+  .cart-actions{display:flex; align-items:center; gap:6px; flex:0 0 auto;}
   .cart-total{font-size:12.5px; font-weight:600; color:var(--ink-3);}
   .cart-total b{color:var(--brand-deep); font-weight:800;}
   .clear-btn{
@@ -685,8 +686,9 @@
 
   .cart-card{
     display:flex; align-items:flex-start; gap:8px;
-    padding:12px 10px 12px 14px; position:relative;
+    padding:12px 10px; position:relative;
   }
+  .cart-card.is-checked{border-color:#9986B3; background:#FAF8FD;}
   .cart-main{flex:1 1 auto; min-width:0; padding-right:22px;}
   .cart-card > .del-btn{position:absolute; right:2px; top:8px;}
 
@@ -1404,12 +1406,15 @@
     <section class="view" id="view-cart" role="tabpanel" aria-labelledby="tabCart" hidden>
       <div class="cart-top">
         <div class="cart-total" id="cartTotal"></div>
-        <button class="clear-btn" id="cartClear" type="button">🧺 비우기</button>
+        <div class="cart-actions">
+          <button class="clear-btn" id="cartToggleAll" type="button">☐ 전체 해제</button>
+          <button class="clear-btn" id="cartClear" type="button">🧺 비우기</button>
+        </div>
       </div>
       <div class="card-list" id="cartList"></div>
 
-      <button class="fridge-move-btn" id="cartToFridge" type="button">🧊 담은 품목 냉장고로 옮기기</button>
-      <p class="cart-hint">주문이 끝난 뒤 누르면 장바구니 품목을 냉장고에 <b>보유</b>로 넣고 장바구니를 비워요.</p>
+      <button class="fridge-move-btn" id="cartToFridge" type="button">🧊 선택한 품목 냉장고로 옮기기</button>
+      <p class="cart-hint">주문이 끝난 뒤 누르면 선택한 품목을 냉장고에 <b>보유</b>로 넣고 장바구니에서 빼요.</p>
     </section>
 
     <!-- ══════════ 메뉴 추천 ══════════ -->
@@ -2544,7 +2549,8 @@
       name: o.name,
       memo: typeof o.memo === 'string' ? o.memo : '',
       url: typeof o.url === 'string' ? o.url : '',
-      qty: (isNaN(q) || q < 1) ? 1 : Math.min(q, 99)
+      qty: (isNaN(q) || q < 1) ? 1 : Math.min(q, 99),
+      checked: o.checked !== false
     };
   }
 
@@ -3480,13 +3486,20 @@
   /* ─────────── 장바구니 탭 ─────────── */
   function renderCart() {
     const n = state.cart.length;
-    const qtySum = state.cart.reduce((s, i) => s + i.qty, 0);
-    elCartTotal.innerHTML = '담은 품목 <b>' + n + '</b>건' + (n ? ' · 총 <b>' + qtySum + '</b>개' : '');
+    const picked = state.cart.filter(i => i.checked !== false);
+    const selN = picked.length;
+    const selQty = picked.reduce((s, i) => s + i.qty, 0);
+    elCartTotal.innerHTML = '담은 <b>' + n + '</b>건' + (n ? ' · 선택 <b>' + selN + '</b>건' + (selN ? ' (' + selQty + '개)' : '') : '');
 
     $('cartClear').disabled = n === 0;
+    const toggleAllBtn = $('cartToggleAll');
+    if (toggleAllBtn) {
+      toggleAllBtn.disabled = n === 0;
+      toggleAllBtn.textContent = (n > 0 && selN === n) ? '☐ 전체 해제' : '☑ 전체 선택';
+    }
     const moveBtn = $('cartToFridge');
-    moveBtn.disabled = n === 0;
-    moveBtn.textContent = '🧊 담은 품목 냉장고로 옮기기' + (n ? ' (' + n + '건)' : '');
+    moveBtn.disabled = selN === 0;
+    moveBtn.textContent = '🧊 선택한 품목 냉장고로 옮기기' + (selN ? ' (' + selN + '건)' : '');
 
     if (!n) {
       elCartList.innerHTML = '<div class="empty">장바구니가 비어 있어요.<br>⭐ 자주 사는 품목에서 체크해 담거나, 🧊 냉장고에서 소진한 품목이 여기로 와요.</div>';
@@ -3494,12 +3507,16 @@
     }
 
     elCartList.innerHTML = state.cart.map(it => {
+      const checked = it.checked !== false;
+      const checkHtml =
+        '<button type="button" class="check' + (checked ? ' on' : '') + '" data-action="check" role="checkbox" aria-checked="' + checked + '" aria-label="' + esc(it.name) + ' 주문 요청 선택">' + (checked ? '✓' : '') + '</button>';
       const isCoupang = it.url && /(^|\.)coupang\.com$/i.test(hostOf(it.url));
       const linkLabel = isCoupang ? '쿠팡 보기 ↗' : '링크 열기 ↗';
       const linkHtml = it.url
         ? '<a class="link-btn" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + linkLabel + '</a>'
         : '<a class="link-btn no-link" href="' + esc(searchUrl(it.name)) + '" target="_blank" rel="noopener noreferrer">쿠팡 검색 ↗</a>';
-      return '<div class="card cart-card" data-id="' + esc(it.id) + '">' +
+      return '<div class="card cart-card' + (checked ? ' is-checked' : '') + '" data-id="' + esc(it.id) + '">' +
+        checkHtml +
         '<div class="cart-main">' +
           '<div class="item-name">' + esc(it.name) + '</div>' +
           (it.memo ? '<div class="item-meta">' + esc(it.memo) + '</div>' : '') +
@@ -3563,11 +3580,12 @@
       }
       if (hit) {
         hit.qty = Math.min(99, hit.qty + it.qty);
+        hit.checked = true;
         if (!hit.memo && it.memo) hit.memo = it.memo;
         if (!hit.url && it.url) hit.url = it.url;
         merged++;
       } else {
-        state.cart.push({ id: uid('c'), name: it.name, memo: it.memo, url: it.url || '', qty: it.qty });
+        state.cart.push({ id: uid('c'), name: it.name, memo: it.memo, url: it.url || '', qty: it.qty, checked: true });
       }
       it.checked = false;
     });
@@ -3624,7 +3642,7 @@
       showToast(name + ' 소진 처리했어요 (장바구니에 이미 있어요)');
       return;
     }
-    state.cart.push({ id: uid('c'), name: name, memo: memo, url: url, qty: 1 });
+    state.cart.push({ id: uid('c'), name: name, memo: memo, url: url, qty: 1, checked: true });
     showToast(name + ' 소진 처리하고 장바구니에 담았어요');
   }
 
@@ -4386,8 +4404,8 @@
       for (let j = 0; j < state.cart.length; j++) {
         if (nameKey(state.cart[j].name) === ck) { hit = state.cart[j]; break; }
       }
-      if (hit) { hit.qty = Math.min(99, hit.qty + 1); merged++; }
-      else { state.cart.push({ id: uid('c'), name: name, memo: memo, url: url, qty: 1 }); added++; }
+      if (hit) { hit.qty = Math.min(99, hit.qty + 1); hit.checked = true; merged++; }
+      else { state.cart.push({ id: uid('c'), name: name, memo: memo, url: url, qty: 1, checked: true }); added++; }
     });
 
     save(); renderCart(); renderCta(); renderBadge();
@@ -4438,8 +4456,8 @@
     elToCartBtn.textContent = '🛒 장바구니로 담기 (선택 ' + n + '건)';
     elToCartBtn.classList.toggle('dim', n === 0);
 
-    const c = state.cart.length;
-    elCopyBtn.textContent = '🛒 됴니에게 쿠팡 장바구니 요청 복사 (' + c + '건)';
+    const c = state.cart.filter(i => i.checked !== false).length;
+    elCopyBtn.textContent = '🛒 됴니에게 쿠팡 장바구니 요청 복사 (선택 ' + c + '건)';
     elCopyBtn.classList.toggle('dim', c === 0);
   }
 
@@ -4798,7 +4816,10 @@
     const it = state.cart[idx];
     const action = btn.getAttribute('data-action');
 
-    if (action === 'qty-plus') {
+    if (action === 'check') {
+      it.checked = !(it.checked !== false);
+      save(); renderCart(); renderCta();
+    } else if (action === 'qty-plus') {
       it.qty = Math.min(99, it.qty + 1);
       save(); renderCart(); renderCta();
     } else if (action === 'qty-minus') {
@@ -4819,6 +4840,13 @@
     }
   });
 
+  $('cartToggleAll').addEventListener('click', () => {
+    if (!state.cart.length) return;
+    const allChecked = state.cart.every(i => i.checked !== false);
+    state.cart.forEach(i => { i.checked = !allChecked; });
+    save(); renderCart(); renderCta();
+  });
+
   $('cartClear').addEventListener('click', () => {
     if (!state.cart.length) { showToast('장바구니가 이미 비어 있어요.'); return; }
     const backup = state.cart.slice();
@@ -4830,11 +4858,15 @@
     });
   });
 
-  /* 주문 완료 후: 장바구니 품목 전부를 냉장고에 보유로 넣고 비우기
+  /* 주문 완료 후: 선택한 장바구니 품목을 냉장고에 보유로 넣고 장바구니에서 빼기
      (선택) 총 결제 금액을 적으면 오늘 식비로 가계부에도 한 줄 남긴다. */
   $('cartToFridge').addEventListener('click', () => {
-    if (!state.cart.length) { showToast('먼저 장바구니에 품목을 담아 주세요.'); return; }
-    const backup = state.cart.slice();
+    const picked = state.cart.filter(i => i.checked !== false);
+    if (!picked.length) {
+      showToast(state.cart.length ? '냉장고로 옮길 품목을 먼저 선택해 주세요.' : '먼저 장바구니에 품목을 담아 주세요.');
+      return;
+    }
+    const cartBackup = state.cart.map(c => Object.assign({}, c));
     const fridgeBackup = state.fridge.map(f => ({ id: f.id, name: f.name, memo: f.memo, cat: f.cat, inStock: f.inStock }));
 
     let pay = 0;
@@ -4846,7 +4878,7 @@
     } catch (err) { pay = 0; }
 
     let newOnes = 0, backOnes = 0;
-    backup.forEach(it => {
+    picked.forEach(it => {
       const k = nameKey(it.name);
       let hit = null;
       for (let i = 0; i < state.fridge.length; i++) {
@@ -4863,23 +4895,23 @@
       });
       newOnes++;
     });
-    state.cart = [];
+    state.cart = state.cart.filter(i => i.checked === false);
     let ledgerRec = null;
     if (pay > 0) {
       /* 담은 품목 이름으로 품목군 추정 (가장 많은 품목군) */
       const tally = {};
-      backup.forEach(it => { const c = guessLedgerCat(it.name); tally[c] = (tally[c] || 0) + 1; });
+      picked.forEach(it => { const c = guessLedgerCat(it.name); tally[c] = (tally[c] || 0) + 1; });
       let ledgerCat = '', bestN = 0;
       LEDGER_CATS.forEach(c => { if ((tally[c] || 0) > bestN) { ledgerCat = c; bestN = tally[c] || 0; } });
       ledgerRec = addLedgerEntry(todayISO(),
-        backup[0].name + (backup.length > 1 ? ' 외 ' + (backup.length - 1) + '건' : ''), pay, ledgerCat);
+        picked[0].name + (picked.length > 1 ? ' 외 ' + (picked.length - 1) + '건' : ''), pay, ledgerCat);
     }
     save(); render();
-    showToast('냉장고에 ' + backup.length + '건 반영했어요.' + (newOnes ? ' 새로 ' + newOnes + '건' : '') +
+    showToast('냉장고에 ' + picked.length + '건 반영했어요.' + (newOnes ? ' 새로 ' + newOnes + '건' : '') +
       (backOnes ? ' · 보유 전환 ' + backOnes + '건' : '') +
       (ledgerRec ? ' · 가계부에 ' + fmtNum(ledgerRec.amount) + '원도 기록했어요' : ''), () => {
       state.fridge = fridgeBackup;
-      state.cart = backup;
+      state.cart = cartBackup;
       if (ledgerRec) state.ledger = state.ledger.filter(x => x.id !== ledgerRec.id);
       save(); render();
     });
@@ -5926,9 +5958,9 @@
   function closeModal() { elModal.hidden = true; }
 
   async function copyOrder() {
-    const items = state.cart.slice();
+    const items = state.cart.filter(i => i.checked !== false);
     if (!items.length) {
-      showToast('장바구니가 비어 있어요. ⭐ 자주 사는 품목에서 먼저 담아 주세요.');
+      showToast(state.cart.length ? '주문 요청할 품목을 먼저 선택해 주세요.' : '장바구니가 비어 있어요. ⭐ 자주 사는 품목에서 먼저 담아 주세요.');
       return;
     }
     const text = buildOrderText(items);

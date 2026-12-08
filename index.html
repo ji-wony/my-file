@@ -478,8 +478,14 @@
   .edit-actions .save:active{background:var(--brand-deep);}
   .edit-actions .cancel{background:var(--line-soft); color:var(--ink-2);}
 
+  .link-group{
+    display:flex; gap:5px; flex-wrap:wrap; align-items:center;
+  }
   .link-editor{
     margin-top:8px;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .link-row{
     display:flex; gap:6px; align-items:center;
   }
   .link-editor input{
@@ -494,9 +500,22 @@
   .link-editor input:focus{box-shadow:0 0 0 3px rgba(153,134,179,.09);}
   .link-editor button{
     flex:0 0 auto;
-    padding:9px 11px;
+    padding:8px 11px;
     border-radius:10px;
-    font-size:13px; font-weight:800;
+    font-size:12.5px; font-weight:800;
+  }
+  .link-row .link-rm{
+    padding:8px 10px;
+    background:var(--line-soft); color:var(--ink-3);
+    font-size:14px; line-height:1;
+  }
+  .link-editor-actions{
+    display:flex; gap:6px; align-items:center;
+  }
+  .link-editor .add-link{
+    margin-right:auto;
+    background:#F4F1FA; color:var(--brand-deep);
+    border:1px dashed var(--brand-line);
   }
   .link-editor .save{background:var(--brand); color:#fff;}
   .link-editor .cancel{background:var(--line-soft); color:var(--ink-2);}
@@ -1398,7 +1417,7 @@
           <input id="shopUrl" type="text" inputmode="url" placeholder="쿠팡 링크 (선택, https://...)" aria-label="쿠팡 링크">
         </div>
         <button class="submit-btn" type="submit">+ 추가</button>
-        <div class="add-hint">링크는 나중에 카드에서 붙여도 돼요. 비워두면 쿠팡 검색으로 연결돼요.</div>
+        <div class="add-hint">링크는 등록 후 카드의 「링크 등록」에서 여러 개 추가할 수 있어요.</div>
       </form>
     </section>
 
@@ -2496,15 +2515,54 @@
     return fridge;
   }
 
+  function normUrls(rawUrls, legacyUrl) {
+    const out = [];
+    const seen = {};
+    const push = (u) => {
+      if (typeof u !== 'string') return;
+      const t = u.trim();
+      if (!t || seen[t]) return;
+      seen[t] = true;
+      out.push(t);
+    };
+    if (Array.isArray(rawUrls)) rawUrls.forEach(push);
+    push(legacyUrl);
+    return out;
+  }
+
+  function itemUrls(it) {
+    if (!it) return [];
+    return normUrls(it.urls, it.url);
+  }
+
+  function renderLinksHtml(it) {
+    const urls = itemUrls(it);
+    if (!urls.length) {
+      return '<a class="link-btn no-link" href="' + esc(searchUrl(it.name)) + '" target="_blank" rel="noopener noreferrer">쿠팡 검색 ↗</a>';
+    }
+    if (urls.length === 1) {
+      const isCoupang = /(^|\.)coupang\.com$/i.test(hostOf(urls[0]));
+      const label = isCoupang ? '쿠팡 보기 ↗' : '링크 열기 ↗';
+      return '<a class="link-btn" href="' + esc(urls[0]) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+    }
+    return '<div class="link-group">' + urls.map((u, i) => {
+      const isCoupang = /(^|\.)coupang\.com$/i.test(hostOf(u));
+      const label = (isCoupang ? '쿠팡 ' : '링크 ') + (i + 1) + ' ↗';
+      return '<a class="link-btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+    }).join('') + '</div>';
+  }
+
   function normList(o, fromVersion) {
     if (!o || typeof o.name !== 'string') return null;
     const q = parseInt(o.qty, 10);
+    const urls = normUrls(o.urls, o.url);
     return {
       id: typeof o.id === 'string' ? o.id : uid('l'),
       name: o.name,
       memo: typeof o.memo === 'string' ? o.memo : '',
       cat: normShopCat(o.cat, o.name, fromVersion),
-      url: typeof o.url === 'string' ? o.url : '',
+      url: urls[0] || '',
+      urls: urls,
       fav: !!o.fav,
       qty: (isNaN(q) || q < 1) ? 1 : Math.min(q, 99),
       checked: !!o.checked
@@ -2544,11 +2602,13 @@
   function normCart(o) {
     if (!o || typeof o.name !== 'string') return null;
     const q = parseInt(o.qty, 10);
+    const urls = normUrls(o.urls, o.url);
     return {
       id: typeof o.id === 'string' ? o.id : uid('c'),
       name: o.name,
       memo: typeof o.memo === 'string' ? o.memo : '',
-      url: typeof o.url === 'string' ? o.url : '',
+      url: urls[0] || '',
+      urls: urls,
       qty: (isNaN(q) || q < 1) ? 1 : Math.min(q, 99),
       checked: o.checked !== false
     };
@@ -3390,19 +3450,26 @@
         '</div>';
       }
 
-      const isCoupang = it.url && /(^|\.)coupang\.com$/i.test(hostOf(it.url));
-      const linkLabel = isCoupang ? '쿠팡 보기 ↗' : '링크 열기 ↗';
-      const linkHtml = it.url
-        ? '<a class="link-btn" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + linkLabel + '</a>'
-        : '<a class="link-btn no-link" href="' + esc(searchUrl(it.name)) + '" target="_blank" rel="noopener noreferrer">쿠팡 검색 ↗</a>';
+      const urls = itemUrls(it);
+      const linkHtml = renderLinksHtml(it);
+      const editUrls = urls.length ? urls : [''];
       const editor = (editingId === it.id)
         ? '<div class="link-editor">' +
-            '<input type="text" inputmode="url" class="url-input" placeholder="https://... 쿠팡 상품 주소" value="' + esc(it.url) + '" aria-label="쿠팡 링크 주소">' +
-            '<button type="button" class="save" data-action="link-save">저장</button>' +
-            '<button type="button" class="cancel" data-action="link-cancel">취소</button>' +
+            editUrls.map((u, idx) =>
+              '<div class="link-row">' +
+                '<input type="text" inputmode="url" class="url-input" placeholder="https://... 쿠팡 상품 주소" value="' + esc(u) + '" aria-label="쿠팡 링크 주소 ' + (idx + 1) + '">' +
+                '<button type="button" class="link-rm" data-action="link-rm" aria-label="링크 지우기">×</button>' +
+              '</div>'
+            ).join('') +
+            '<div class="link-editor-actions">' +
+              '<button type="button" class="add-link" data-action="link-add">+ 링크 추가</button>' +
+              '<button type="button" class="save" data-action="link-save">저장</button>' +
+              '<button type="button" class="cancel" data-action="link-cancel">취소</button>' +
+            '</div>' +
           '</div>'
         : '';
 
+      const linkBtnLabel = urls.length > 1 ? '링크 수정 (' + urls.length + ')' : (urls.length === 1 ? '링크 수정' : '링크 등록');
       return '<div class="card shop-card' + (it.checked ? ' is-checked' : '') + '" data-id="' + esc(it.id) + '">' +
         favHtml + checkHtml +
         '<div class="shop-main">' +
@@ -3418,7 +3485,7 @@
           '</div>' +
           '<div class="shop-tools tools-edit">' +
             '<button type="button" class="mini-btn fridge-btn" data-action="to-fridge" aria-label="' + esc(it.name) + ' 내 냉장고로 보내기">🧊 냉장고로</button>' +
-            '<button type="button" class="mini-btn" data-action="link-edit">' + (it.url ? '링크 수정' : '링크 등록') + '</button>' +
+            '<button type="button" class="mini-btn" data-action="link-edit">' + linkBtnLabel + '</button>' +
             '<button type="button" class="mini-btn edit-trigger" data-action="item-edit" aria-label="' + esc(it.name) + ' 품목명·메모·카테고리 수정">✎ 품목 수정</button>' +
           '</div>' +
           editor +
@@ -3510,11 +3577,7 @@
       const checked = it.checked !== false;
       const checkHtml =
         '<button type="button" class="check' + (checked ? ' on' : '') + '" data-action="check" role="checkbox" aria-checked="' + checked + '" aria-label="' + esc(it.name) + ' 주문 요청 선택">' + (checked ? '✓' : '') + '</button>';
-      const isCoupang = it.url && /(^|\.)coupang\.com$/i.test(hostOf(it.url));
-      const linkLabel = isCoupang ? '쿠팡 보기 ↗' : '링크 열기 ↗';
-      const linkHtml = it.url
-        ? '<a class="link-btn" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + linkLabel + '</a>'
-        : '<a class="link-btn no-link" href="' + esc(searchUrl(it.name)) + '" target="_blank" rel="noopener noreferrer">쿠팡 검색 ↗</a>';
+      const linkHtml = renderLinksHtml(it);
       return '<div class="card cart-card' + (checked ? ' is-checked' : '') + '" data-id="' + esc(it.id) + '">' +
         checkHtml +
         '<div class="cart-main">' +
@@ -3578,14 +3641,17 @@
       for (let i = 0; i < state.cart.length; i++) {
         if (nameKey(state.cart[i].name) === k) { hit = state.cart[i]; break; }
       }
+      const urls = itemUrls(it);
       if (hit) {
         hit.qty = Math.min(99, hit.qty + it.qty);
         hit.checked = true;
         if (!hit.memo && it.memo) hit.memo = it.memo;
-        if (!hit.url && it.url) hit.url = it.url;
+        const mergedUrls = normUrls(itemUrls(hit).concat(urls), '');
+        hit.urls = mergedUrls;
+        hit.url = mergedUrls[0] || '';
         merged++;
       } else {
-        state.cart.push({ id: uid('c'), name: it.name, memo: it.memo, url: it.url || '', qty: it.qty, checked: true });
+        state.cart.push({ id: uid('c'), name: it.name, memo: it.memo, url: urls[0] || '', urls: urls.slice(), qty: it.qty, checked: true });
       }
       it.checked = false;
     });
@@ -3636,13 +3702,14 @@
     const prod = findShopMatch(fridgeItem.name);
     const name = prod ? prod.name : fridgeItem.name;
     const memo = prod ? (prod.memo || '') : (fridgeItem.memo || '');
-    const url = prod ? (prod.url || '') : '';
+    const urls = prod ? itemUrls(prod) : [];
+    const url = urls[0] || '';
 
     if (findCartHit(name)) {
       showToast(name + ' 소진 처리했어요 (장바구니에 이미 있어요)');
       return;
     }
-    state.cart.push({ id: uid('c'), name: name, memo: memo, url: url, qty: 1, checked: true });
+    state.cart.push({ id: uid('c'), name: name, memo: memo, url: url, urls: urls.slice(), qty: 1, checked: true });
     showToast(name + ' 소진 처리하고 장바구니에 담았어요');
   }
 
@@ -4395,7 +4462,8 @@
         if (lk && (lk.indexOf(ik) >= 0 || ik.indexOf(lk) >= 0 || keysMatch(ik, lk))) { prod = state.list[i]; break; }
       }
       const name = prod ? prod.name : ing;
-      const url = prod ? (prod.url || '') : '';
+      const urls = prod ? itemUrls(prod) : [];
+      const url = urls[0] || '';
       const memo = prod ? (prod.memo || '') : '';
       if (prod) fromShop++;
 
@@ -4405,7 +4473,7 @@
         if (nameKey(state.cart[j].name) === ck) { hit = state.cart[j]; break; }
       }
       if (hit) { hit.qty = Math.min(99, hit.qty + 1); hit.checked = true; merged++; }
-      else { state.cart.push({ id: uid('c'), name: name, memo: memo, url: url, qty: 1, checked: true }); added++; }
+      else { state.cart.push({ id: uid('c'), name: name, memo: memo, url: url, urls: urls.slice(), qty: 1, checked: true }); added++; }
     });
 
     save(); renderCart(); renderCta(); renderBadge();
@@ -4706,29 +4774,62 @@
       renderShop();
       const inp = elShopList.querySelector('.shop-card[data-id="' + cssEscape(id) + '"] .url-input');
       if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    } else if (action === 'link-add') {
+      const editorEl = card.querySelector('.link-editor');
+      const actionsEl = editorEl ? editorEl.querySelector('.link-editor-actions') : null;
+      if (editorEl && actionsEl) {
+        const count = editorEl.querySelectorAll('.link-row').length;
+        const row = document.createElement('div');
+        row.className = 'link-row';
+        row.innerHTML =
+          '<input type="text" inputmode="url" class="url-input" placeholder="https://... 쿠팡 상품 주소" value="" aria-label="쿠팡 링크 주소 ' + (count + 1) + '">' +
+          '<button type="button" class="link-rm" data-action="link-rm" aria-label="링크 지우기">×</button>';
+        editorEl.insertBefore(row, actionsEl);
+        const inp = row.querySelector('.url-input');
+        if (inp) inp.focus();
+      }
+    } else if (action === 'link-rm') {
+      const row = btn.closest('.link-row');
+      const editorEl = card.querySelector('.link-editor');
+      if (row && editorEl) {
+        const rows = editorEl.querySelectorAll('.link-row');
+        if (rows.length <= 1) {
+          const inp = row.querySelector('.url-input');
+          if (inp) { inp.value = ''; inp.focus(); }
+        } else {
+          row.remove();
+        }
+      }
     } else if (action === 'link-cancel') {
       editingId = null;
       renderShop();
     } else if (action === 'link-save') {
-      const inp = card.querySelector('.url-input');
-      const raw = inp ? inp.value.trim() : '';
-      if (!raw) {
-        it.url = '';
-        editingId = null;
-        save(); renderShop();
-        showToast('링크를 비웠어요. 쿠팡 검색으로 연결돼요.');
-        return;
+      const inputs = Array.from(card.querySelectorAll('.url-input'));
+      const valid = [];
+      const seen = {};
+      for (let i = 0; i < inputs.length; i++) {
+        const raw = inputs[i].value.trim();
+        if (!raw) continue;
+        const fixed = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw.replace(/^\/+/, '');
+        if (!/^https?:\/\/[^\s.]+\.[^\s]+/i.test(fixed)) {
+          showToast('주소 형식을 확인해 주세요. (예: https://...)');
+          inputs[i].focus();
+          return;
+        }
+        if (!seen[fixed]) {
+          seen[fixed] = true;
+          valid.push(fixed);
+        }
       }
-      const fixed = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw.replace(/^\/+/, '');
-      if (!/^https?:\/\/[^\s.]+\.[^\s]+/i.test(fixed)) {
-        showToast('주소 형식을 확인해 주세요. (예: https://...)');
-        if (inp) inp.focus();
-        return;
-      }
-      it.url = fixed;
+      it.urls = valid;
+      it.url = valid[0] || '';
       editingId = null;
       save(); renderShop();
-      showToast('쿠팡 링크를 저장했어요.');
+      if (!valid.length) {
+        showToast('링크를 비웠어요. 쿠팡 검색으로 연결돼요.');
+      } else {
+        showToast(valid.length > 1 ? '쿠팡 링크 ' + valid.length + '개를 저장했어요.' : '쿠팡 링크를 저장했어요.');
+      }
     } else if (action === 'del') {
       const item = it;
       state.list.splice(idx, 1);
@@ -4793,7 +4894,7 @@
     }
     state.list.unshift({
       id: uid('l'), name: name, memo: memoEl.value.trim(),
-      cat: normShopCat(elShopCat.value, name), url: url, fav: false, qty: 1, checked: false
+      cat: normShopCat(elShopCat.value, name), url: url, urls: url ? [url] : [], fav: false, qty: 1, checked: false
     });
     nameEl.value = ''; memoEl.value = ''; urlEl.value = '';
     activeShopCat = '전체';
@@ -5921,8 +6022,14 @@
     const lines = ['됴니야, 아래 쿠팡 품목들 바로 주문하지 말고 쿠팡 장바구니에 담아 줘!', ''];
     items.forEach(it => {
       lines.push('- ' + it.name + ' × ' + it.qty);
-      if (it.url) lines.push('  링크: ' + it.url);
-      else lines.push('  (링크 없음 · 쿠팡 구매 이력 기준)');
+      const urls = itemUrls(it);
+      if (urls.length === 1) {
+        lines.push('  링크: ' + urls[0]);
+      } else if (urls.length > 1) {
+        urls.forEach((u, idx) => lines.push('  링크 ' + (idx + 1) + ': ' + u));
+      } else {
+        lines.push('  (링크 없음 · 쿠팡 구매 이력 기준)');
+      }
     });
     lines.push('');
     lines.push('총 ' + items.length + '건');

@@ -342,9 +342,20 @@
   'use strict';
 
   /* ===== 설정 =====
-     api 에 구글 앱스크립트 웹앱 주소를 넣으면 응답이 구글시트에 모입니다.
-     비워 두면 이 브라우저(localStorage)에만 저장됩니다. */
-  var CFG = { api: '' };
+     응답은 구글 폼으로 보내져 지원님 구글시트에 쌓입니다.
+     form/entries 가 비어 있으면 이 브라우저에만 저장됩니다. */
+  var CFG = {
+    form: 'https://docs.google.com/forms/d/e/1FAIpQLSfpI1voYr5B1Z2Y8bGKF7TC5KtZK7BwFiBi94sMutWyvsjcow/formResponse',
+    entries: {
+      nickname: 'entry.650843740',
+      items: 'entry.1063338652',
+      envNote: 'entry.1041542291',
+      problem: 'entry.45986030',
+      suggestion: 'entry.263191486',
+      etc: 'entry.1519555619'
+    },
+    data: 'data.json'
+  };
 
   var DEFAULT_ITEMS = ['카트 보관 공간 추가', '폐액 수거 2주에 1회', '일반 쓰레기 수거 주 2회(수·금)'];
   var LS_KEY   = 'lab-suggestions:v1';
@@ -453,28 +464,34 @@
   }
 
   function loadResponses(){
-    if(!CFG.api){
-      return Promise.resolve(readLocal(LS_KEY, []).map(normalizeEntry));
+    if(CFG.form && CFG.data){
+      return fetch(CFG.data + '?v=' + Date.now(), { cache: 'no-store' })
+        .then(function(r){ return r.ok ? r.json() : []; })
+        .then(function(j){ return (Array.isArray(j) ? j : (j.items || [])).map(normalizeEntry); })
+        .catch(function(){ return []; });
     }
-    return fetch(CFG.api + (CFG.api.indexOf('?') > -1 ? '&' : '?') + 'action=list', { cache: 'no-store' })
-      .then(function(r){ return r.json(); })
-      .then(function(j){ return (Array.isArray(j) ? j : (j.items || [])).map(normalizeEntry); })
-      .catch(function(){ return []; });
+    return Promise.resolve(readLocal(LS_KEY, []).map(normalizeEntry));
   }
 
   function saveResponse(entry){
-    if(!CFG.api){
+    if(!CFG.form){
       var list = readLocal(LS_KEY, []);
       list.push(entry);
       writeLocal(LS_KEY, list);
       return Promise.resolve();
     }
-    return fetch(CFG.api, {
+    var body = new URLSearchParams();
+    body.append(CFG.entries.nickname, entry.nickname);
+    body.append(CFG.entries.items, (entry.items || []).join(' | '));
+    body.append(CFG.entries.envNote, entry.envNote);
+    body.append(CFG.entries.problem, entry.problem);
+    body.append(CFG.entries.suggestion, entry.suggestion);
+    body.append(CFG.entries.etc, entry.etc);
+    return fetch(CFG.form, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'submit', entry: entry })
-    }).then(function(r){
-      if(!r.ok) throw new Error('save failed');
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: body.toString()
     });
   }
 
@@ -518,7 +535,7 @@
       $('etc').value = '';
       selected = [];
       renderChips();
-      toast('제출 완료! 소중한 의견 고마워요.');
+      toast('제출 완료! 소중한 의견 고마워요.' + (CFG.form ? ' 모인 의견에는 잠시 뒤 반영돼요.' : ''));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }).catch(function(){
       toast('저장에 실패했어요. 잠시 뒤 다시 시도해 주세요.', true);

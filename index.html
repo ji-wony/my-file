@@ -3030,6 +3030,48 @@
     });
   }
 
+  /* 앱 안(미니앱)에서는 window.prompt가 뜨지 않아 화면 안 입력창으로 대신해요 */
+  function askInput(msg, placeholder) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'modal-backdrop';
+      const box = document.createElement('div');
+      box.className = 'modal';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      const p = document.createElement('p');
+      p.style.cssText = 'margin:0 0 6px; font-size:14px; line-height:1.55; color:var(--ink); white-space:pre-line;';
+      p.textContent = msg;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'numeric';
+      inp.placeholder = placeholder || '';
+      inp.style.cssText = 'width:100%; padding:12px; border:1px solid var(--line); border-radius:12px; background:#F7F5FB; font-size:15px; font-weight:700; outline:none;';
+      const btns = document.createElement('div');
+      btns.className = 'modal-btns';
+      const no = document.createElement('button');
+      no.type = 'button'; no.className = 'ghost'; no.textContent = '금액 없이 옮기기';
+      const yes = document.createElement('button');
+      yes.type = 'button'; yes.className = 'primary'; yes.textContent = '확인';
+      btns.appendChild(no);
+      btns.appendChild(yes);
+      box.appendChild(p);
+      box.appendChild(inp);
+      box.appendChild(btns);
+      wrap.appendChild(box);
+      function done(v) {
+        wrap.remove();
+        resolve(v);
+      }
+      no.addEventListener('click', () => done(''));
+      yes.addEventListener('click', () => done(inp.value));
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(inp.value); } });
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) done(''); });
+      document.body.appendChild(wrap);
+      setTimeout(() => { try { inp.focus(); } catch (e) {} }, 40);
+    });
+  }
+
   function showToast(msg, undoFn, ms) {
     clearTimeout(toastTimer);
     elToast.innerHTML = '';
@@ -4995,7 +5037,7 @@
 
   /* 주문 완료 후: 선택한 장바구니 품목을 냉장고에 보유로 넣고 장바구니에서 빼기
      (선택) 총 결제 금액을 적으면 오늘 식비로 가계부에도 한 줄 남긴다. */
-  $('cartToFridge').addEventListener('click', () => {
+  $('cartToFridge').addEventListener('click', async () => {
     const picked = state.cart.filter(i => i.checked !== false);
     if (!picked.length) {
       showToast(state.cart.length ? '냉장고로 옮길 품목을 먼저 선택해 주세요.' : '먼저 장바구니에 품목을 담아 주세요.');
@@ -5006,10 +5048,8 @@
 
     let pay = 0;
     try {
-      if (typeof window.prompt === 'function') {
-        const raw = window.prompt('총 결제 금액을 적으면 가계부에도 기록해요.\n(비우거나 취소하면 기록 없이 냉장고로만 옮겨요)', '');
-        if (raw != null) pay = parseAmountText(raw);
-      }
+      const raw = await askInput('총 결제 금액을 적으면 가계부에도 기록해요.\n(비워 두면 기록 없이 냉장고로만 옮겨요)', '예: 34,200');
+      if (raw != null) pay = parseAmountText(raw);
     } catch (err) { pay = 0; }
 
     let newOnes = 0, backOnes = 0;

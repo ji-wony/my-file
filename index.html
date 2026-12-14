@@ -2996,6 +2996,40 @@
     elToast.classList.remove('show');
     elToast.innerHTML = '';
   }
+  /* 앱 안(미니앱)에서는 window.confirm이 뜨지 않아 화면 안 확인창으로 대신해요 */
+  function confirmAsk(msg) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'modal-backdrop';
+      const box = document.createElement('div');
+      box.className = 'modal';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      const p = document.createElement('p');
+      p.style.cssText = 'margin:0 0 6px; font-size:14px; line-height:1.55; color:var(--ink); white-space:pre-line;';
+      p.textContent = msg;
+      const btns = document.createElement('div');
+      btns.className = 'modal-btns';
+      const no = document.createElement('button');
+      no.type = 'button'; no.className = 'ghost'; no.textContent = '취소';
+      const yes = document.createElement('button');
+      yes.type = 'button'; yes.className = 'primary'; yes.textContent = '확인';
+      btns.appendChild(no);
+      btns.appendChild(yes);
+      box.appendChild(p);
+      box.appendChild(btns);
+      wrap.appendChild(box);
+      function done(v) {
+        wrap.remove();
+        resolve(v);
+      }
+      no.addEventListener('click', () => done(false));
+      yes.addEventListener('click', () => done(true));
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) done(false); });
+      document.body.appendChild(wrap);
+    });
+  }
+
   function showToast(msg, undoFn, ms) {
     clearTimeout(toastTimer);
     elToast.innerHTML = '';
@@ -6268,11 +6302,11 @@
       showToast(parsed.msg);
       return false;
     }
-    const ok = window.confirm('지금 데이터를 백업 시점으로 되돌릴까요?\n냉장고·장바구니·레시피·주간 식단표가 백업 내용으로 바뀝니다.');
-    if (!ok) {
-      showToast('복원을 취소했어요. 기존 데이터는 그대로예요.');
-      return false;
-    }
+    confirmAsk('지금 데이터를 백업 시점으로 되돌릴까요?\n냉장고·장바구니·레시피·주간 식단표가 백업 내용으로 바뀝니다.').then((ok) => {
+      if (!ok) {
+        showToast('복원을 취소했어요. 기존 데이터는 그대로예요.');
+        return;
+      }
     state = parsed.state;
     activeCat = '전체';
     activeShopCat = '전체';
@@ -6302,6 +6336,7 @@
     setView(state.tab, true);
     closeBackupModal();
     showToast('백업 데이터를 복원했어요!');
+    });
     return true;
   }
 
@@ -6343,8 +6378,8 @@
   $('tabMenu').addEventListener('click', () => setView('menu'));
   $('tabLedger').addEventListener('click', () => setView('ledger'));
 
-  $('resetBtn').addEventListener('click', () => {
-    const ok = window.confirm('기본값으로 되돌릴까요?\n지금까지 추가·수정한 내용은 모두 사라져요.');
+  $('resetBtn').addEventListener('click', async () => {
+    const ok = await confirmAsk('기본값으로 되돌릴까요?\n지금까지 추가·수정한 내용은 모두 사라져요.');
     if (!ok) return;
     state = freshState();
     activeCat = '전체';

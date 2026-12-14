@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00463C">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>분석연구센터 실험실 및 실험방법 개선 제안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --green-900:#00463C;
+    --green-900-press:#003730;
+    --lime:#E7F7C6;
+    --lime-line:#8FCB63;
+    --point:#00A651;
+    --ink:#141A1F;
+    --ink-2:#4B5563;
+    --ink-3:#8A929A;
+    --line:#DDE1E4;
+    --line-soft:#EDEFF1;
+    --card:#F6F8F7;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#fff;
+    color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    letter-spacing:-0.01em;
+    -webkit-font-smoothing:antialiased;
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+    min-height:100vh;
+  }
+  button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer;letter-spacing:inherit;}
+  input,textarea{font-family:inherit;font-size:15px;color:var(--ink);letter-spacing:inherit;}
+  .wrap{max-width:720px;margin:0 auto;padding:0 20px;}
+
+  /* ── 상단 초록 헤더 ── */
+  .hero{background:var(--green-900);padding:26px 0 16px;}
+  .hero h1{
+    margin:0;
+    color:#fff;
+    font-size:clamp(23px,4.6vw,31px);
+    font-weight:800;
+    line-height:1.28;
+    letter-spacing:-0.025em;
+  }
+  .hero-sub{
+    margin:10px 0 0;
+    color:rgba(255,255,255,.9);
+    font-size:14.5px;
+    line-height:1.65;
+    font-weight:400;
+  }
+  .tabs{display:flex;gap:4px;margin-top:20px;}
+  .tab{
+    padding:8px 16px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:700;
+    color:rgba(255,255,255,.92);
+    transition:background .15s,color .15s;
+  }
+  .tab.is-active{background:var(--lime);color:#0B3D31;}
+  .tab:not(.is-active):active{background:rgba(255,255,255,.12);}
+
+  main{padding:26px 0 72px;}
+  .view[hidden]{display:none;}
+
+  /* ── 폼 ── */
+  .field{margin-bottom:18px;}
+  .label{
+    display:block;
+    font-size:15px;
+    font-weight:700;
+    color:var(--ink);
+    margin-bottom:8px;
+    line-height:1.4;
+  }
+  .label .opt{font-size:13.5px;font-weight:500;color:var(--ink-3);}
+  .input{
+    display:block;
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 13px;
+    background:#fff;
+    outline:none;
+    transition:border-color .15s,box-shadow .15s;
+  }
+  .input::placeholder{color:#A6ADB3;}
+  .input:focus{border-color:var(--green-900);box-shadow:0 0 0 3px rgba(0,70,60,.08);}
+  textarea.input{resize:vertical;min-height:96px;line-height:1.6;}
+  textarea.area-lg{min-height:110px;}
+  .nick{max-width:300px;}
+  .hint{margin:8px 0 0;font-size:13px;color:var(--ink-3);}
+
+  hr.rule{border:0;border-top:1px solid var(--line-soft);margin:26px 0;}
+  hr.rule-lg{margin:34px 0 26px;}
+
+  .section{margin-top:28px;}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:7px;}
+  .badge{
+    flex:none;
+    background:var(--lime);
+    color:#0B3D31;
+    font-size:12.5px;
+    font-weight:800;
+    padding:4px 9px;
+    border-radius:6px;
+    letter-spacing:-0.02em;
+  }
+  .sec-title{margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em;}
+  .sec-desc{margin:0 0 16px;font-size:14px;color:var(--ink-2);line-height:1.55;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    display:inline-flex;align-items:center;
+    padding:8px 15px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:#fff;
+    font-size:14px;
+    color:#1F2937;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  .chip:active{transform:scale(.98);}
+  .chips.form .chip.is-on{
+    background:var(--lime);
+    border-color:var(--lime-line);
+    color:#0B3D31;
+    font-weight:700;
+  }
+  .add-row{display:flex;gap:8px;margin:12px 0 20px;}
+  .add-row .input{flex:1;min-width:0;}
+  .btn-line{
+    flex:none;
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:9px;
+    padding:9px 18px;
+    font-size:14px;
+    font-weight:600;
+    color:var(--ink);
+    white-space:nowrap;
+    line-height:1.4;
+  }
+  .btn-line:active{background:#F3F5F5;}
+  .btn-primary{
+    background:var(--green-900);
+    color:#fff;
+    font-size:15px;
+    font-weight:700;
+    padding:11px 20px;
+    border-radius:9px;
+    margin-top:8px;
+    transition:background .15s;
+  }
+  .btn-primary:active{background:var(--green-900-press);}
+  .etc-title{margin:0 0 16px;font-size:22px;font-weight:800;letter-spacing:-0.02em;}
+
+  /* ── 모인 의견 ── */
+  .board-actions{display:flex;gap:8px;}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px;}
+  .stat{
+    background:var(--card);
+    border-radius:10px;
+    padding:16px 14px 14px;
+    min-height:86px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .stat b{
+    font-size:28px;
+    font-weight:800;
+    color:var(--point);
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-0.02em;
+  }
+  .stat span{font-size:13px;color:#6B7280;line-height:1.3;}
+  .board-title{margin:26px 0 6px;font-size:17px;font-weight:800;letter-spacing:-0.02em;}
+  .empty{font-size:14px;color:var(--ink-3);margin:8px 0 0;}
+
+  .votes{margin-top:2px;}
+  .vote{display:flex;align-items:center;gap:10px;padding:7px 0;}
+  .vote-name{flex:none;max-width:52%;font-size:14px;color:#1F2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .vote-bar{flex:1;height:8px;border-radius:999px;background:#EEF2F0;overflow:hidden;}
+  .vote-bar i{display:block;height:100%;border-radius:999px;background:var(--lime-line);}
+  .vote b{flex:none;min-width:18px;text-align:right;font-size:14px;font-weight:800;color:var(--green-900);font-variant-numeric:tabular-nums;}
+
+  .filters{margin-top:24px;}
+  .chip.filter.is-on{
+    background:var(--green-900);
+    border-color:var(--green-900);
+    color:#fff;
+    font-weight:700;
+  }
+
+  .list{margin-top:20px;border-top:1px solid var(--line-soft);padding-top:6px;}
+  .resp{border:1px solid var(--line);border-radius:12px;padding:15px 16px 14px;margin-top:12px;}
+  .resp-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+  .resp-name{font-size:15px;font-weight:800;}
+  .resp-time{font-size:12px;color:#9AA3AB;}
+  .resp-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .resp-tag{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#EFF7E7;color:#2F6B3C;}
+  .resp-tag.m{background:#ECF2FA;color:#33507A;}
+  .resp-tag.e{background:#F5F1FB;color:#5B4A82;}
+  .resp-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .resp-item{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--lime);color:#0B3D31;}
+  .resp-block{margin-top:11px;}
+  .resp-label{font-size:12px;font-weight:700;color:#6B7280;margin-bottom:3px;}
+  .resp-text{font-size:14px;color:#1F2937;white-space:pre-wrap;line-height:1.6;}
+
+  /* ── 토스트 ── */
+  .toast{
+    position:fixed;left:50%;bottom:26px;
+    transform:translate(-50%,16px);
+    background:var(--green-900);color:#fff;
+    font-size:14px;font-weight:600;
+    padding:11px 18px;border-radius:999px;
+    box-shadow:0 8px 24px rgba(0,0,0,.18);
+    opacity:0;pointer-events:none;
+    transition:opacity .18s,transform .18s;
+    z-index:60;max-width:calc(100vw - 40px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+  .toast.error{background:#B42318;}
+
+  @media (max-width:420px){
+    .hero{padding-top:22px;}
+    .stats{gap:8px;}
+    .stat{padding:14px 12px 12px;min-height:80px;}
+    .stat b{font-size:25px;}
+    .stat span{font-size:12px;}
+    .vote-name{max-width:44%;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>분석연구센터 실험실 및 실험방법 개선 제안</h1>
+    <p class="hero-sub">더 안전하고 효율적인 실험실을 위해 의견을 듣습니다. 실명 대신 닉네임으로 참여하며, 실험실 환경과 실험 방법 두 영역에 대해 자유롭게 적어 주세요.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab is-active" id="tab-write" role="tab" aria-selected="true" aria-controls="view-write">설문 작성</button>
+      <button class="tab" id="tab-board" role="tab" aria-selected="false" aria-controls="view-board">모인 의견</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 설문 작성 -->
+  <section class="view" id="view-write" role="tabpanel" aria-labelledby="tab-write">
+    <div class="field">
+      <label class="label" for="nickname">닉네임</label>
+      <input class="input nick" id="nickname" type="text" maxlength="20" autocomplete="off" placeholder="예: 후드지킴이">
+      <p class="hint">본인을 알아볼 수 있는 이름·이니셜은 피해 주세요.</p>
+    </div>
+
+    <hr class="rule">
+
+    <div class="section" style="margin-top:0">
+      <div class="sec-head"><span class="badge">영역 1</span><h2 class="sec-title">실험실 환경 개선</h2></div>
+      <p class="sec-desc">필요하다고 생각하는 항목을 모두 골라 주세요. 원하는 항목이 없으면 직접 추가할 수 있습니다.</p>
+      <div class="chips form" id="envChips"></div>
+      <div class="add-row">
+        <input class="input" id="newEnv" type="text" maxlength="30" autocomplete="off" placeholder="항목 직접 추가 (예: 세척실 건조대 확충)">
+        <button class="btn-line" id="addEnv" type="button">추가</button>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label class="label" for="envNote">선택한 항목에 대한 설명이나 다른 의견 <span class="opt">(선택)</span></label>
+        <textarea class="input" id="envNote" placeholder="예: 카트를 둘 곳이 없어 통로에 세워 두다 보니 이동이 불편합니다."></textarea>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span class="badge">영역 2</span><h2 class="sec-title">실험 방법·업무 효율화</h2></div>
+      <p class="sec-desc">시료 전처리, 표준액·시액 조제, 분석 조건, 데이터 처리·기록, SOP 등</p>
+      <div class="field">
+        <label class="label" for="problem">현재 방식과 비효율적이라고 느끼는 점</label>
+        <textarea class="input" id="problem" placeholder="예: 현재 모든 과제에서 표준액을 3개씩 조제하고 있습니다."></textarea>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label class="label" for="suggestion">개선 제안과 기대 효과</label>
+        <textarea class="input" id="suggestion" placeholder="예: MV가 완료된 항목이라면 2개로 줄이면 조제시간과 시약을 줄일 수 있을 것 같습니다."></textarea>
+      </div>
+    </div>
+
+    <hr class="rule rule-lg">
+
+    <h2 class="etc-title">그 밖의 의견</h2>
+    <div class="field">
+      <label class="label" for="etc">자유롭게 남겨 주세요 <span class="opt">(선택)</span></label>
+      <textarea class="input area-lg" id="etc"></textarea>
+    </div>
+
+    <button class="btn-primary" id="submit" type="button">제출하기</button>
+  </section>
+
+  <!-- 모인 의견 -->
+  <section class="view" id="view-board" role="tabpanel" aria-labelledby="tab-board" hidden>
+    <div class="board-actions">
+      <button class="btn-line" id="refresh" type="button">새로고침</button>
+      <button class="btn-line" id="csv" type="button">CSV 복사</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>전체 응답</span></div>
+      <div class="stat"><b id="stEnv">0</b><span>실험실 환경 의견</span></div>
+      <div class="stat"><b id="stMethod">0</b><span>실험 방법 제안</span></div>
+    </div>
+
+    <h3 class="board-title">실험실 환경 개선 항목 득표</h3>
+    <div class="votes" id="votes"><p class="empty">아직 선택한 항목이 없습니다.</p></div>
+
+    <div class="chips filters" id="filters">
+      <button class="chip filter is-on" data-filter="all" type="button">전체</button>
+      <button class="chip filter" data-filter="env" type="button">실험실 환경</button>
+      <button class="chip filter" data-filter="method" type="button">실험 방법·효율화</button>
+      <button class="chip filter" data-filter="etc" type="button">기타 의견</button>
+    </div>
+
+    <div class="list" id="list"><p class="empty">아직 의견이 없습니다.</p></div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ===== 설정 =====
+     api 에 구글 앱스크립트 웹앱 주소를 넣으면 응답이 구글시트에 모입니다.
+     비워 두면 이 브라우저(localStorage)에만 저장됩니다. */
+  var CFG = { api: '' };
+
+  var DEFAULT_ITEMS = ['카트 보관 공간 추가', '폐액 수거 2주에 1회', '일반 쓰레기 수거 주 2회(수·금)'];
+  var LS_KEY   = 'lab-suggestions:v1';
+  var LS_ITEMS = 'lab-suggestions:items:v1';
+
+  var items = DEFAULT_ITEMS.slice();
+  var selected = [];
+  var responses = [];
+  var filter = 'all';
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  }); }
+  function trim(s){ return String(s == null ? '' : s).trim(); }
+
+  function readLocal(key, fallback){
+    try{
+      var raw = localStorage.getItem(key);
+      if(!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    }catch(e){ return fallback; }
+  }
+  function writeLocal(key, value){
+    try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
+  }
+
+  /* ---------- 토스트 ---------- */
+  var toastTimer = null;
+  function toast(msg, isError){
+    var el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.className = 'toast' + (isError ? ' error' : ''); }, 2400);
+  }
+
+  /* ---------- 탭 ---------- */
+  function setTab(name){
+    var write = name === 'write';
+    $('tab-write').classList.toggle('is-active', write);
+    $('tab-board').classList.toggle('is-active', !write);
+    $('tab-write').setAttribute('aria-selected', write ? 'true' : 'false');
+    $('tab-board').setAttribute('aria-selected', write ? 'false' : 'true');
+    $('view-write').hidden = !write;
+    $('view-board').hidden = write;
+    if(!write){ refreshBoard(); }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  $('tab-write').addEventListener('click', function(){ setTab('write'); });
+  $('tab-board').addEventListener('click', function(){ setTab('board'); });
+
+  /* ---------- 영역 1 항목 칩 ---------- */
+  function renderChips(){
+    var box = $('envChips');
+    box.innerHTML = '';
+    items.forEach(function(name){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (selected.indexOf(name) > -1 ? ' is-on' : '');
+      b.textContent = name;
+      b.addEventListener('click', function(){
+        var i = selected.indexOf(name);
+        if(i > -1){ selected.splice(i, 1); } else { selected.push(name); }
+        renderChips();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function addItem(){
+    var input = $('newEnv');
+    var name = trim(input.value);
+    if(!name){ input.focus(); return; }
+    var exists = items.some(function(it){ return it.toLowerCase() === name.toLowerCase(); });
+    if(!exists){
+      items.push(name);
+      var custom = readLocal(LS_ITEMS, []);
+      if(custom.indexOf(name) === -1){ custom.push(name); writeLocal(LS_ITEMS, custom); }
+    }else{
+      var same = items.filter(function(it){ return it.toLowerCase() === name.toLowerCase(); })[0];
+      name = same;
+    }
+    if(selected.indexOf(name) === -1){ selected.push(name); }
+    input.value = '';
+    renderChips();
+  }
+  $('addEnv').addEventListener('click', addItem);
+  $('newEnv').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); addItem(); }
+  });
+
+  /* ---------- 저장/불러오기 ---------- */
+  function normalizeEntry(e){
+    return {
+      id: e.id || String(Date.now()) + Math.random().toString(36).slice(2, 7),
+      nickname: trim(e.nickname),
+      items: Array.isArray(e.items) ? e.items : [],
+      envNote: trim(e.envNote),
+      problem: trim(e.problem),
+      suggestion: trim(e.suggestion),
+      etc: trim(e.etc),
+      createdAt: e.createdAt || new Date().toISOString()
+    };
+  }
+
+  function loadResponses(){
+    if(!CFG.api){
+      return Promise.resolve(readLocal(LS_KEY, []).map(normalizeEntry));
+    }
+    return fetch(CFG.api + (CFG.api.indexOf('?') > -1 ? '&' : '?') + 'action=list', { cache: 'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ return (Array.isArray(j) ? j : (j.items || [])).map(normalizeEntry); })
+      .catch(function(){ return []; });
+  }
+
+  function saveResponse(entry){
+    if(!CFG.api){
+      var list = readLocal(LS_KEY, []);
+      list.push(entry);
+      writeLocal(LS_KEY, list);
+      return Promise.resolve();
+    }
+    return fetch(CFG.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'submit', entry: entry })
+    }).then(function(r){
+      if(!r.ok) throw new Error('save failed');
+    });
+  }
+
+  /* ---------- 제출 ---------- */
+  function submit(){
+    var nickname = trim($('nickname').value);
+    var envNote = trim($('envNote').value);
+    var problem = trim($('problem').value);
+    var suggestion = trim($('suggestion').value);
+    var etc = trim($('etc').value);
+
+    if(!nickname){
+      toast('닉네임을 먼저 적어 주세요.', true);
+      $('nickname').focus();
+      return;
+    }
+    if(!selected.length && !envNote && !problem && !suggestion && !etc){
+      toast('의견을 하나 이상 적어 주세요.', true);
+      return;
+    }
+
+    var entry = normalizeEntry({
+      nickname: nickname,
+      items: selected.slice(),
+      envNote: envNote,
+      problem: problem,
+      suggestion: suggestion,
+      etc: etc,
+      createdAt: new Date().toISOString()
+    });
+
+    var btn = $('submit');
+    btn.disabled = true;
+    btn.textContent = '보내는 중…';
+
+    saveResponse(entry).then(function(){
+      $('nickname').value = '';
+      $('envNote').value = '';
+      $('problem').value = '';
+      $('suggestion').value = '';
+      $('etc').value = '';
+      selected = [];
+      renderChips();
+      toast('제출 완료! 소중한 의견 고마워요.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }).catch(function(){
+      toast('저장에 실패했어요. 잠시 뒤 다시 시도해 주세요.', true);
+    }).then(function(){
+      btn.disabled = false;
+      btn.textContent = '제출하기';
+    });
+  }
+  $('submit').addEventListener('click', submit);
+
+  /* ---------- 모인 의견 ---------- */
+  function timeText(iso){
+    var d = new Date(iso);
+    if(isNaN(d.getTime())){ return ''; }
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mi = String(d.getMinutes()).padStart(2, '0');
+    return mm + '.' + dd + ' ' + hh + ':' + mi;
+  }
+
+  function matches(entry, f){
+    if(f === 'env'){ return entry.items.length > 0 || !!entry.envNote; }
+    if(f === 'method'){ return !!entry.problem || !!entry.suggestion; }
+    if(f === 'etc'){ return !!entry.etc; }
+    return true;
+  }
+
+  function renderBoard(){
+    var total = responses.length;
+    var envCount = responses.filter(function(e){ return matches(e, 'env'); }).length;
+    var methodCount = responses.filter(function(e){ return matches(e, 'method'); }).length;
+    $('stTotal').textContent = total;
+    $('stEnv').textContent = envCount;
+    $('stMethod').textContent = methodCount;
+
+    // 항목 득표
+    var tally = {};
+    responses.forEach(function(e){
+      (e.items || []).forEach(function(it){ tally[it] = (tally[it] || 0) + 1; });
+    });
+    var votes = Object.keys(tally).map(function(k){ return { name: k, n: tally[k] }; })
+      .sort(function(a, b){ return b.n - a.n || a.name.localeCompare(b.name, 'ko'); });
+
+    var votesBox = $('votes');
+    if(!votes.length){
+      votesBox.innerHTML = '<p class="empty">아직 선택한 항목이 없습니다.</p>';
+    }else{
+      var max = votes[0].n;
+      votesBox.innerHTML = votes.map(function(v){
+        var pct = Math.max(6, Math.round(v.n / max * 100));
+        return '<div class="vote">' +
+          '<span class="vote-name" title="' + esc(v.name) + '">' + esc(v.name) + '</span>' +
+          '<span class="vote-bar"><i style="width:' + pct + '%"></i></span>' +
+          '<b>' + v.n + '</b>' +
+        '</div>';
+      }).join('');
+    }
+
+    // 목록
+    var shown = responses.filter(function(e){ return matches(e, filter); })
+      .sort(function(a, b){ return new Date(b.createdAt) - new Date(a.createdAt); });
+
+    var list = $('list');
+    if(!shown.length){
+      list.innerHTML = '<p class="empty">아직 의견이 없습니다.</p>';
+      return;
+    }
+    list.innerHTML = shown.map(function(e){
+      var tags = '';
+      if(matches(e, 'env')){ tags += '<span class="resp-tag">실험실 환경</span>'; }
+      if(matches(e, 'method')){ tags += '<span class="resp-tag m">실험 방법·효율화</span>'; }
+      if(matches(e, 'etc')){ tags += '<span class="resp-tag e">기타 의견</span>'; }
+
+      var itemChips = (e.items || []).map(function(it){
+        return '<span class="resp-item">' + esc(it) + '</span>';
+      }).join('');
+
+      var blocks = '';
+      if(e.envNote){
+        blocks += '<div class="resp-block"><div class="resp-label">실험실 환경 의견</div><div class="resp-text">' + esc(e.envNote) + '</div></div>';
+      }
+      if(e.problem){
+        blocks += '<div class="resp-block"><div class="resp-label">현재 방식과 비효율적인 점</div><div class="resp-text">' + esc(e.problem) + '</div></div>';
+      }
+      if(e.suggestion){
+        blocks += '<div class="resp-block"><div class="resp-label">개선 제안과 기대 효과</div><div class="resp-text">' + esc(e.suggestion) + '</div></div>';
+      }
+      if(e.etc){
+        blocks += '<div class="resp-block"><div class="resp-label">그 밖의 의견</div><div class="resp-text">' + esc(e.etc) + '</div></div>';
+      }
+
+      return '<article class="resp">' +
+        '<div class="resp-head"><span class="resp-name">' + esc(e.nickname) + '</span>' +
+        '<span class="resp-time">' + esc(timeText(e.createdAt)) + '</span></div>' +
+        (tags ? '<div class="resp-tags">' + tags + '</div>' : '') +
+        (itemChips ? '<div class="resp-items">' + itemChips + '</div>' : '') +
+        blocks +
+      '</article>';
+    }).join('');
+  }
+
+  function refreshBoard(){
+    loadResponses().then(function(list){
+      responses = list;
+      renderBoard();
+    });
+  }
+  $('refresh').addEventListener('click', function(){
+    refreshBoard();
+    toast('최신 의견을 불러왔어요.');
+  });
+
+  $('filters').addEventListener('click', function(e){
+    var btn = e.target.closest('.chip');
+    if(!btn) return;
+    filter = btn.getAttribute('data-filter');
+    Array.prototype.forEach.call($('filters').querySelectorAll('.chip'), function(c){
+      c.classList.toggle('is-on', c === btn);
+    });
+    renderBoard();
+  });
+
+  /* ---------- CSV ---------- */
+  function csvText(){
+    var head = ['닉네임', '제출 시각', '실험실 환경 항목', '실험실 환경 의견', '현재 방식·비효율', '개선 제안·기대 효과', '그 밖의 의견'];
+    function cell(v){
+      var s = String(v == null ? '' : v).replace(/"/g, '""');
+      return '"' + s + '"';
+    }
+    var rows = [head.map(cell).join(',')];
+    responses.slice().sort(function(a, b){ return new Date(a.createdAt) - new Date(b.createdAt); })
+      .forEach(function(e){
+        rows.push([
+          e.nickname, timeText(e.createdAt), (e.items || []).join(' / '),
+          e.envNote, e.problem, e.suggestion, e.etc
+        ].map(cell).join(','));
+      });
+    return '\uFEFF' + rows.join('\r\n');
+  }
+
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function(resolve, reject){
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try{
+        document.execCommand('copy') ? resolve() : reject();
+      }catch(err){ reject(err); }
+      document.body.removeChild(ta);
+    });
+  }
+
+  $('csv').addEventListener('click', function(){
+    if(!responses.length){ toast('복사할 의견이 아직 없어요.', true); return; }
+    copyText(csvText()).then(function(){
+      toast('CSV를 복사했어요. 엑셀에 붙여 넣으면 됩니다.');
+    }).catch(function(){
+      toast('복사에 실패했어요.', true);
+    });
+  });
+
+  /* ---------- 시작 ---------- */
+  items = DEFAULT_ITEMS.concat(readLocal(LS_ITEMS, []).filter(function(it){
+    return DEFAULT_ITEMS.indexOf(it) === -1;
+  }));
+  renderChips();
+  loadResponses().then(function(list){ responses = list; });
+})();
+</script>
+</body>
+</html>

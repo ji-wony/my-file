@@ -342,8 +342,8 @@
   'use strict';
 
   /* ===== 설정 =====
-     응답은 구글 폼으로 보내져 지원님 구글시트에 쌓입니다.
-     form/entries 가 비어 있으면 이 브라우저에만 저장됩니다. */
+     응답은 구글 폼으로 보내지고, 모인 의견은 Apps Script 웹 앱(live)에서
+     구글 폼 응답을 그때그때 읽어 옵니다. live 호출이 실패하면 data.json으로 대체합니다. */
   var CFG = {
     form: 'https://docs.google.com/forms/d/e/1FAIpQLSfpI1voYr5B1Z2Y8bGKF7TC5KtZK7BwFiBi94sMutWyvsjcow/formResponse',
     entries: {
@@ -354,6 +354,7 @@
       suggestion: 'entry.263191486',
       etc: 'entry.1519555619'
     },
+    live: 'https://script.google.com/macros/s/AKfycbzHVPjOw_tBvq3_0v31cy2JGnpTLtkWMSLrJbcUGb13sWEZoBkP8fRC86YpOWV9HrUzYQ/exec',
     data: 'data.json'
   };
 
@@ -463,7 +464,35 @@
     };
   }
 
-  function loadResponses(){
+  /* ---------- 모인 의견 불러오기 (실시간) ---------- */
+  function jsonp(url){
+    return new Promise(function(resolve, reject){
+      var name = 'labCb' + Math.floor(Math.random() * 1e9);
+      var s = document.createElement('script');
+      var timer = setTimeout(function(){ cleanup(); reject(new Error('timeout')); }, 12000);
+      function cleanup(){
+        clearTimeout(timer);
+        try{ delete window[name]; }catch(e){ window[name] = undefined; }
+        if(s.parentNode){ s.parentNode.removeChild(s); }
+      }
+      window[name] = function(j){ cleanup(); resolve(j); };
+      s.onerror = function(){ cleanup(); reject(new Error('jsonp')); };
+      s.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'callback=' + name;
+      document.body.appendChild(s);
+    });
+  }
+
+  function fetchLive(){
+    var url = CFG.live + (CFG.live.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now();
+    return fetch(url, { cache: 'no-store', redirect: 'follow' })
+      .then(function(r){
+        if(!r.ok){ throw new Error('http ' + r.status); }
+        return r.json();
+      })
+      .catch(function(){ return jsonp(url); });
+  }
+
+  function loadStatic(){
     if(CFG.form && CFG.data){
       return fetch(CFG.data + '?v=' + Date.now(), { cache: 'no-store' })
         .then(function(r){ return r.ok ? r.json() : []; })
@@ -471,6 +500,17 @@
         .catch(function(){ return []; });
     }
     return Promise.resolve(readLocal(LS_KEY, []).map(normalizeEntry));
+  }
+
+  function loadResponses(){
+    if(CFG.live){
+      return fetchLive()
+        .then(function(j){
+          return (Array.isArray(j) ? j : (j.entries || j.items || [])).map(normalizeEntry);
+        })
+        .catch(function(){ return loadStatic(); });
+    }
+    return loadStatic();
   }
 
   function saveResponse(entry){
@@ -535,8 +575,13 @@
       $('etc').value = '';
       selected = [];
       renderChips();
-      toast('제출 완료! 소중한 의견 고마워요.' + (CFG.form ? ' 모인 의견에는 잠시 뒤 반영돼요.' : ''));
+      toast('제출 완료! 소중한 의견 고마워요.' + (CFG.live ? ' 모인 의견에 바로 반영돼요.' : (CFG.form ? ' 모인 의견에는 잠시 뒤 반영돼요.' : '')));
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      // 제출 직후 모인 의견 다시 불러오기 (반영되기까지 아주 짧게 기다림)
+      if(CFG.live){
+        setTimeout(function(){ refreshBoard(); }, 900);
+        setTimeout(function(){ refreshBoard(); }, 2500);
+      }
     }).catch(function(){
       toast('저장에 실패했어요. 잠시 뒤 다시 시도해 주세요.', true);
     }).then(function(){

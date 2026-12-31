@@ -91,21 +91,12 @@
   }
   #greeting .neon{
     display:inline-block; white-space:nowrap; letter-spacing:.04em;
-    background:linear-gradient(180deg,#fbf8ff 0%,#e4d6ff 52%,#c2a4ff 100%);
-    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    color:#f8f4ff;
     text-shadow:
-      0 0 2px rgba(250,246,255,.95),
-      0 0 8px rgba(220,198,255,.92),
-      0 0 18px rgba(186,150,255,.85),
-      0 0 36px rgba(160,120,255,.60),
-      0 0 72px rgba(140,95,255,.38);
-  }
-  #greeting.show .neon{ animation:neonFlicker 4.2s ease-in-out 1.4s infinite; }
-  @keyframes neonFlicker{
-    0%, 40%, 42%, 44%, 72%, 74%, 100% { opacity:1; filter:brightness(1); }
-    41% { opacity:.86; filter:brightness(.86); }
-    43% { opacity:.90; filter:brightness(.90); }
-    73% { opacity:.93; filter:brightness(.93); }
+      0 0 6px rgba(224,205,255,.95),
+      0 0 16px rgba(190,155,255,.85),
+      0 0 34px rgba(160,120,255,.60),
+      0 0 70px rgba(140,95,255,.38);
   }
   #hint{
     position:fixed; left:0; right:0; bottom:2.2vmin; text-align:center;

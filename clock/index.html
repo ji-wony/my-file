@@ -175,9 +175,21 @@
 
   const greetingEl = document.getElementById('greeting');
   const previewNY = /[?&]ny=1/.test(location.search);
+  const qp = new URLSearchParams(location.search);
+  const fixedD = qp.get('d');   // preview: 2027-01-01
+  const fixedT = qp.get('t');   // preview: 23:59:59
+  function nowDate(){
+    const n = new Date();
+    if (!fixedD && !fixedT) return n;
+    let y = n.getFullYear(), mo = n.getMonth(), da = n.getDate();
+    let hh = n.getHours(), mi = n.getMinutes(), ss = n.getSeconds();
+    if (fixedD) { const p = fixedD.split('-').map(Number); y = p[0]; mo = p[1] - 1; da = p[2]; }
+    if (fixedT) { const p = fixedT.split(':').map(Number); hh = p[0]; mi = p[1]; ss = p[2] || 0; }
+    return new Date(y, mo, da, hh, mi, ss);
+  }
   let lastStr = '', lastDate = '', lastNY = null;
   function tick(){
-    const now = new Date();
+    const now = nowDate();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const ss = String(now.getSeconds()).padStart(2, '0');

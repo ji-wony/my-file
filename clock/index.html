@@ -78,18 +78,34 @@
   @keyframes foldTop{ from{ transform:rotateX(0deg); } to{ transform:rotateX(-90deg); } }
   @keyframes unfoldBottom{ from{ transform:rotateX(90deg); } to{ transform:rotateX(0deg); } }
   #greeting{
-    height:1.25em; line-height:1.25em;
-    font-size:clamp(18px, 5.4vmin, 58px); font-weight:800;
-    letter-spacing:.03em; color:#fff; white-space:nowrap;
-    opacity:0; visibility:hidden; transform:translateY(.25em) scale(.94);
+    height:1.3em; line-height:1.3em;
+    font-size:calc(var(--h) * .20); font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+    margin-top:calc(var(--h) * .14);
+    opacity:0; visibility:hidden; transform:translateY(.35em) scale(.94);
     transition:opacity .7s ease, transform .7s cubic-bezier(.2,.9,.3,1.2), visibility 0s linear .7s;
-    text-shadow:0 0 18px rgba(255,214,120,.55), 0 0 42px rgba(255,180,90,.28);
-    background:linear-gradient(180deg,#ffffff 0%,#ffe9b0 100%);
-    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
   }
   #greeting.show{
     opacity:1; visibility:visible; transform:translateY(0) scale(1);
     transition:opacity .7s ease, transform .7s cubic-bezier(.2,.9,.3,1.2), visibility 0s;
+  }
+  #greeting .neon{
+    display:inline-block; white-space:nowrap; letter-spacing:.04em;
+    background:linear-gradient(180deg,#fbf8ff 0%,#e4d6ff 52%,#c2a4ff 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    text-shadow:
+      0 0 2px rgba(250,246,255,.95),
+      0 0 8px rgba(220,198,255,.92),
+      0 0 18px rgba(186,150,255,.85),
+      0 0 36px rgba(160,120,255,.60),
+      0 0 72px rgba(140,95,255,.38);
+  }
+  #greeting.show .neon{ animation:neonFlicker 4.2s ease-in-out 1.4s infinite; }
+  @keyframes neonFlicker{
+    0%, 40%, 42%, 44%, 72%, 74%, 100% { opacity:1; filter:brightness(1); }
+    41% { opacity:.86; filter:brightness(.86); }
+    43% { opacity:.90; filter:brightness(.90); }
+    73% { opacity:.93; filter:brightness(.93); }
   }
   #hint{
     position:fixed; left:0; right:0; bottom:2.2vmin; text-align:center;
@@ -104,7 +120,7 @@
 <div id="stage">
   <div id="date">2026년 12월 31일</div>
   <div id="clock" aria-label="현재 시각"></div>
-  <div id="greeting">Happy New Year!</div>
+  <div id="greeting"><span class="neon">Happy New Year!</span></div>
 </div>
 <div id="hint">탭하면 전체 화면 · 화면이 꺼지지 않아요</div>
 

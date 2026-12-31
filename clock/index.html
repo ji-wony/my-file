@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>플립 카운트다운</title>
+<style>
+  :root{
+    --h: 120px;
+    --w: 84px;
+    --card-t: #303033;
+    --card-b: #262629;
+    --txt: #f7f7f9;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    margin:0; height:100%; background:#000; color:var(--txt); overflow:hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", Roboto, "Helvetica Neue", Arial, sans-serif;
+    user-select:none; -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  #stage{
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:2.4vmin; padding:2vmin;
+  }
+  #date{
+    font-size:clamp(13px, 4.4vmin, 44px);
+    font-weight:500; letter-spacing:.08em; color:#ececee;
+    text-shadow:0 0 14px rgba(255,255,255,.10);
+    white-space:nowrap;
+  }
+  #clock{
+    display:flex; align-items:center; justify-content:center;
+    gap:calc(var(--h) * .16);
+  }
+  .group{ display:flex; gap:calc(var(--h) * .055); }
+  .card{
+    position:relative; width:var(--w); height:var(--h);
+    border-radius:calc(var(--h) * .075);
+    background:#111; overflow:hidden;
+    box-shadow:0 1.2vmin 3vmin rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.03);
+    perspective:calc(var(--h) * 2.2);
+  }
+  .half,.leaf{
+    position:absolute; left:0; width:100%; height:50%;
+    overflow:hidden; display:flex; justify-content:center;
+  }
+  .half b,.leaf b{
+    display:block; width:100%; height:var(--h);
+    line-height:var(--h); font-size:calc(var(--h) * .84);
+    font-weight:800; text-align:center; letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+  }
+  .half.top,.leaf.top{
+    top:0; align-items:flex-start;
+    background:linear-gradient(180deg, #343437 0%, #2d2d30 100%);
+    border-radius:calc(var(--h) * .075) calc(var(--h) * .075) 0 0;
+  }
+  .half.bottom,.leaf.bottom{
+    bottom:0; align-items:flex-start;
+    background:linear-gradient(180deg, #27272a 0%, #1f1f21 100%);
+    border-radius:0 0 calc(var(--h) * .075) calc(var(--h) * .075);
+  }
+  .half.bottom b,.leaf.bottom b{ transform:translateY(-50%); }
+  .leaf{ z-index:4; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+  .leaf.top{ transform-origin:50% 100%; transform:rotateX(-90deg); }
+  .leaf.bottom{ transform-origin:50% 0%; transform:rotateX(90deg); }
+  .card::after{
+    content:""; position:absolute; z-index:6; left:0; top:50%; width:100%;
+    height:max(1px, calc(var(--h) * .009)); background:rgba(0,0,0,.72);
+    transform:translateY(-50%);
+  }
+  @keyframes foldTop{ from{ transform:rotateX(0deg); } to{ transform:rotateX(-90deg); } }
+  @keyframes unfoldBottom{ from{ transform:rotateX(90deg); } to{ transform:rotateX(0deg); } }
+  #hint{
+    position:fixed; left:0; right:0; bottom:2.2vmin; text-align:center;
+    font-size:clamp(11px, 2.1vmin, 16px); color:rgba(255,255,255,.45);
+    letter-spacing:.04em; pointer-events:none;
+    animation:hintFade 7s ease 1s forwards;
+  }
+  @keyframes hintFade{ 0%{opacity:0} 12%{opacity:1} 78%{opacity:1} 100%{opacity:0; visibility:hidden} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="date">2026년 12월 31일</div>
+  <div id="clock" aria-label="현재 시각"></div>
+</div>
+<div id="hint">탭하면 전체 화면 · 화면이 꺼지지 않아요</div>
+
+<script>
+(function(){
+  const clock = document.getElementById('clock');
+  const dateEl = document.getElementById('date');
+  const stage = document.getElementById('stage');
+
+  const digits = [];
+  const groups = [];
+  for (let g = 0; g < 3; g++) {
+    const grp = document.createElement('div');
+    grp.className = 'group';
+    for (let k = 0; k < 2; k++) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const top = document.createElement('span'); top.className = 'half top'; const topB = document.createElement('b'); topB.textContent = '0'; top.appendChild(topB);
+      const bottom = document.createElement('span'); bottom.className = 'half bottom'; const botB = document.createElement('b'); botB.textContent = '0'; bottom.appendChild(botB);
+      const leafTop = document.createElement('span'); leafTop.className = 'leaf top'; const ltB = document.createElement('b'); ltB.textContent = '0'; leafTop.appendChild(ltB);
+      const leafBot = document.createElement('span'); leafBot.className = 'leaf bottom'; const lbB = document.createElement('b'); lbB.textContent = '0'; leafBot.appendChild(lbB);
+      card.append(top, bottom, leafTop, leafBot);
+      grp.appendChild(card);
+      digits.push({ card, topB, botB, ltB, lbB, leafTop, leafBot, cur: '0', timer: null });
+    }
+    groups.push(grp);
+    clock.appendChild(grp);
+  }
+
+  function setDigit(d, val){
+    if (d.cur === val) return;
+    const old = d.cur;
+    d.cur = val;
+    // static top = new, bottom stays old until the fold passes the middle
+    d.topB.textContent = val;
+    d.ltB.textContent = old;
+    d.lbB.textContent = val;
+    if (d.timer) { clearTimeout(d.timer); d.timer = null; }
+    d.leafTop.style.animation = 'none';
+    d.leafBot.style.animation = 'none';
+    // restart animations
+    void d.leafTop.offsetWidth;
+    d.leafTop.style.animation = 'foldTop 190ms ease-in forwards';
+    d.leafBot.style.animation = 'unfoldBottom 190ms ease-out 190ms both';
+    d.timer = setTimeout(function(){
+      d.botB.textContent = val;
+      d.timer = null;
+    }, 190);
+    setTimeout(function(){
+      d.leafTop.style.animation = 'none';
+      d.leafBot.style.animation = 'none';
+    }, 420);
+  }
+
+  function layout(){
+    const w = window.innerWidth, h = window.innerHeight;
+    const availW = w * 0.92;
+    const availH = h * 0.64;
+    // total width = 6*0.70H + 4*0.055H + 2*0.16H = 4.74H
+    let H = Math.min(availW / 4.74, availH);
+    H = Math.max(40, Math.floor(H));
+    document.documentElement.style.setProperty('--h', H + 'px');
+    document.documentElement.style.setProperty('--w', Math.floor(H * 0.70) + 'px');
+  }
+  layout();
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', function(){ setTimeout(layout, 150); });
+
+  let lastStr = '', lastDate = '';
+  function tick(){
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const str = hh + mm + ss;
+    if (str !== lastStr) {
+      lastStr = str;
+      for (let i = 0; i < 6; i++) setDigit(digits[i], str[i]);
+    }
+    const ds = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
+    if (ds !== lastDate) { lastDate = ds; dateEl.textContent = ds; }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // keep the screen awake + fullscreen on tap
+  let wakeLock = null;
+  async function keepAwake(){
+    try {
+      if ('wakeLock' in navigator) {
+        if (wakeLock && !wakeLock.released) return;
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', function(){ wakeLock = null; });
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible') keepAwake();
+  });
+  stage.addEventListener('click', async function(){
+    await keepAwake();
+    try {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      }
+    } catch (e) {}
+    setTimeout(layout, 250);
+  });
+  keepAwake();
+})();
+</script>
+</body>
+</html>

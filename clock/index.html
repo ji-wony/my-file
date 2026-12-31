@@ -89,23 +89,16 @@
     opacity:1; visibility:visible; transform:translateY(0) scale(1);
     transition:opacity .7s ease, transform .7s cubic-bezier(.2,.9,.3,1.2), visibility 0s;
   }
-  #greeting .neon-wrap{
-    position:relative; display:inline-block; white-space:nowrap; letter-spacing:.04em;
-  }
-  #greeting .glow, #greeting .core{ display:block; }
-  #greeting .glow{
-    position:absolute; inset:0; z-index:1; color:#e4d6ff;
+  #greeting .neon{
+    display:inline-block; white-space:nowrap; letter-spacing:.04em;
+    background:linear-gradient(180deg,#fbf8ff 0%,#e4d6ff 52%,#c2a4ff 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
     text-shadow:
       0 0 2px rgba(250,246,255,.95),
       0 0 8px rgba(220,198,255,.92),
       0 0 18px rgba(186,150,255,.85),
-      0 0 36px rgba(160,120,255,.65),
-      0 0 72px rgba(140,95,255,.45);
-  }
-  #greeting .core{
-    position:relative; z-index:2; color:#ffffff;
-    -webkit-text-stroke:.08em #000000;
-    paint-order:stroke fill;
+      0 0 36px rgba(160,120,255,.60),
+      0 0 72px rgba(140,95,255,.38);
   }
   #hint{
     position:fixed; left:0; right:0; bottom:2.2vmin; text-align:center;
@@ -120,7 +113,7 @@
 <div id="stage">
   <div id="date">2026년 12월 31일</div>
   <div id="clock" aria-label="현재 시각"></div>
-  <div id="greeting"><span class="neon-wrap"><span class="glow" aria-hidden="true">Happy New Year!</span><span class="core">Happy New Year!</span></span></div>
+  <div id="greeting"><span class="neon">Happy New Year!</span></div>
 </div>
 <div id="hint">탭하면 전체 화면 · 화면이 꺼지지 않아요</div>
 
